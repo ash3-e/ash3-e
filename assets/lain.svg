@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 232" width="780" height="232" role="img" aria-labelledby="title desc">
+  <title id="title">Lain broadcasts from Ashe’s workbench</title>
+  <desc id="desc">Lain wears a bear hood beside a green CRT. Her speech bubble cycles through five short accounts of Ashe’s public and private projects.</desc>
+  <!-- The CRT dialogue uses the colors, inner rims, glass, scanlines and terminal
+       prompt of ash3-e/lain-pet's activity-bubble. The character is new pixel art. -->
+  <defs>
+    <linearGradient id="case" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#141b19"/><stop offset="1" stop-color="#080d0b"/>
+    </linearGradient>
+    <radialGradient id="room" cx=".2" cy=".58" r=".68">
+      <stop stop-color="#263b2f"/><stop offset=".66" stop-color="#15211a"/><stop offset="1" stop-color="#101612"/>
+    </radialGradient>
+    <linearGradient id="tube" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#112a1a"/><stop offset=".38" stop-color="#07180f"/><stop offset="1" stop-color="#010b06"/>
+    </linearGradient>
+    <radialGradient id="glass" cx=".44" cy="0" r=".72">
+      <stop stop-color="#bdffcf" stop-opacity=".13"/><stop offset=".75" stop-color="#a6ffba" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="reflection" x2="1" y2=".38" gradientUnits="objectBoundingBox">
+      <stop stop-color="#e8ffee" stop-opacity=".08"/><stop offset=".19" stop-color="#e8ffee" stop-opacity="0"/>
+      <stop offset=".77" stop-color="#5bff8e" stop-opacity="0"/><stop offset="1" stop-color="#5bff8e" stop-opacity=".045"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 .5h4" stroke="#76ff9d" stroke-opacity=".055"/><path d="M0 2h4" stroke="#000" stroke-opacity=".17" stroke-width="2"/>
+    </pattern>
+    <pattern id="wall" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0h1v1H0z" fill="#8bd5a3" opacity=".17"/></pattern>
+    <filter id="bloom" x="-.12" y="-.25" width="1.24" height="1.5">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <clipPath id="tube-clip"><rect x="254" y="35" width="501" height="162" rx="16"/></clipPath>
+    <clipPath id="case-clip"><rect x="1" y="1" width="778" height="230" rx="15"/></clipPath>
+    <style>
+      text { font-family: "Lucida Console", "Cascadia Mono", "Courier New", monospace; }
+      .voice { fill: #d3ffdc; font-size: 23px; letter-spacing: -.45px; }
+      .message { opacity: 0; }
+      .message.one { opacity: 1; }
+      @keyframes transmit {
+        0%, 18.8% { opacity: 1; } 19.6%, 99.4% { opacity: 0; } 100% { opacity: 1; }
+      }
+      @keyframes blink {
+        0%, 44%, 48%, 93%, 97%, 100% { opacity: 1; }
+        45%, 47%, 94%, 96% { opacity: 0; }
+      }
+      @keyframes lid {
+        0%, 44%, 48%, 93%, 97%, 100% { opacity: 0; }
+        45%, 47%, 94%, 96% { opacity: 1; }
+      }
+      @keyframes type {
+        0%, 37%, 46%, 52%, 61%, 100% { transform: translateY(0); }
+        39%, 44%, 54%, 59% { transform: translateY(1px); }
+      }
+      @keyframes signal { 0%, 49%, 100% { opacity: .97; } 50%, 95% { opacity: .18; } }
+      @keyframes scanline { to { transform: translateY(5px); } }
+      @media (prefers-reduced-motion: no-preference) {
+        .message { animation: transmit 35s linear infinite both; }
+        .two { animation-delay: -28s; } .three { animation-delay: -21s; }
+        .four { animation-delay: -14s; } .five { animation-delay: -7s; }
+        .eyes { animation: blink 6s steps(1,end) infinite; }
+        .lids { animation: lid 6s steps(1,end) infinite; }
+        .hand { animation: type 3.3s steps(1,end) infinite; }
+        .cursor { animation: signal 1.4s steps(1,end) infinite; }
+        .scan { animation: scanline 2s linear infinite; }
+      }
+    </style>
+  </defs>
+  <g clip-path="url(#case-clip)">
+    <rect width="780" height="232" fill="url(#room)"/>
+    <rect width="780" height="232" fill="url(#wall)"/>
+    <!-- The cables disappear behind the monitor and follow the workbench. -->
+    <g fill="none" stroke="#3a4c3e" opacity=".7" stroke-width="2">
+      <path d="M-4 59h55q9 0 9-9V-4M-4 67h58q13 0 13-14V-4"/>
+      <path d="M-4 202h111q10 0 17 7l6 6q6 6 16 6h62q12 0 17-10l6-11q7-11 21-11h11"/>
+    </g>
+    <rect x="0" y="188" width="235" height="2" fill="#6a795c" opacity=".34"/>
+    <rect x="0" y="191" width="229" height="3" fill="#050a07" opacity=".6"/>
+    <!-- All sprite contours land on pixels. -->
+    <g transform="translate(7 15) scale(2.85)" shape-rendering="crispEdges">
+      <!-- Chair, feet and the loose body of the bear onesie. -->
+      <path fill="#0e1211" d="M49 41h17v1h3v16h-2v3h-3v2H46v-2h-4V48h3v-5h4z"/>
+      <path fill="#3b4441" d="M49 42h17v1h2v12h-3V46H49zM45 57h21v3H45z"/>
+      <path fill="#141312" d="M49 30h14v2h3v3h2v6h3v9h2v7h-3v2h-9v3h-8v-2h-8v1h-9v-3h1v-4h3v-5h2v-8h2v-6h5z"/>
+      <path fill="#50382c" d="M49 32h14v2h3v6h2v6h2v9h-3v2H54v2h-7v-5h-5v4h-5v-3h4v-7h3v-7h2v-6h3z"/>
+      <path fill="#795943" d="M51 33h7v2h-5v3h-3v6h-2v3h-4v-4h2v-7h5zM40 54h5v3h-7v-2h2z"/>
+      <path fill="#ad8660" d="M48 36h3v1h-2v4h-2v-3h1zM38 56h4v1h-4z"/>
+      <path fill="#3b2a24" d="M59 34h3v2h2v11h2v7h-4v2H50v-2h7v-7h3z"/>
+      <path fill="#74523d" d="M50 45h6v2h3v5h-3v2H45v-3h2v-4h3z"/>
+      <path fill="#986e4d" d="M49 47h6v1h-5v2h-3v-2h2zM48 55h5v2h-5z"/>
+      <path fill="#b59066" d="M45 56h4v2h-4z"/>
+      <path fill="#30251f" d="M54 35h2v2h-2zM55 40h2v2h-2zM56 45h2v2h-2z"/>
+      <!-- Bear hood and ears. -->
+      <path fill="#191916" d="M44 6h6v2h3V7h6v1h3V5h6v1h2v2h1v5h-2v2h1v4h1v8h-2v5h-3v3h-4v2H51v-2h-5v-3h-3v-5h-2V17h1v-4h-2V9h2V7h2z"/>
+      <path fill="#674a37" d="M44 7h5v2h3v1h3V9h6v1h3V7h4v1h1v4h-2v3h1v5h1v7h-2v5h-3v2H50v-2h-4v-3h-2v-7h-1v-6h1v-3h-3v-3h2V8h1z"/>
+      <path fill="#966f51" d="M43 9h4V8h2v3h-3v2h-3zM65 8h3v3h-3zM48 12h3v-1h4v-1h4v1h4v2h-4v-1h-6v2h-4v4h-4v-2h1v-3h2zM45 24h2v5h2v2h-3v-3h-1z"/>
+      <path fill="#382d27" d="M45 9h3v2h-3zM66 9h2v2h-2zM64 13h2v2h-2zM47 14h2v2h-2zM66 18h2v9h-2v4h-4v2h-4v-2h3v-6h3z"/>
+      <path fill="#b2966f" d="M52 14h3v-1h5v1h3v2h1v2H51v-2h1z"/>
+      <path fill="#443629" d="M56 14h4v1h-1v1h-2v-1h-1zM50 13h2v2h-2zM63 13h2v2h-2z"/>
+      <path fill="#e1c99e" d="M53 15h2v2h-2zM60 16h2v1h-2z"/>
+      <!-- Shadowed hair, face and the long lock with Lain's red crossed tie. -->
+      <path fill="#30221f" d="M49 18h3v-1h9v1h3v2h2v7h-2v4h-2v5h-3v-3h-7v-2h-4v-2h-2v-8h1v-2h2z"/>
+      <path fill="#7d5141" d="M49 19h4v-1h7v1h3v2h-3v-1h-5v1h-4v2h-3v4h-1v-6h2z"/>
+      <path fill="#c99b77" d="M50 22h4v-2h3v1h2v2h2v-1h2v5h-1v3h-3v2h-6v-1h-3v-2h-2v-5h2z"/>
+      <path fill="#f0d1a4" d="M52 22h2v-1h2v2h4v1h2v3h-1v2h-3v2h-4v-1h-3v-2h-2v-3h3z"/>
+      <path fill="#e4b18a" d="M49 27h3v1h-3zM60 27h2v1h-2zM55 28h2v1h-2z"/>
+      <g class="eyes">
+        <path fill="#49342b" d="M50 23h4v3h-3v-1h-1zM58 23h4v1h-1v2h-3z"/>
+        <path fill="#fcf0c5" d="M51 24h1v1h-1zM59 24h1v1h-1z"/>
+      </g>
+      <path class="lids" opacity="0" fill="#735446" d="M50 25h4v1h-4zM58 25h4v1h-4z"/>
+      <path fill="#9d6d50" d="M55 29h2v1h-2z"/>
+      <path fill="#9a6857" d="M63 23h1v5h-1zM61 30h2v3h-2z"/>
+      <path fill="#b2483e" d="M61 28h1v1h1v-1h1v1h-1v1h1v1h-1v-1h-1v1h-1v-1h1v-1h-1z"/>
+      <path fill="#e77860" d="M61 28h1v1h-1zM63 30h1v1h-1z"/>
+      <!-- Metal desktop CRT, tube, trace and small front-panel controls. -->
+      <path fill="#141a16" d="M4 31h22v1h5v2h3v16h-3v3h-7v2h5v2H9v-2h4v-2H4v-1H2V33h2z"/>
+      <path fill="#8a8c71" d="M4 32h22v1h4v2h2v14h-3v2H4v-1H3V34h1z"/>
+      <path fill="#b6b99e" d="M5 32h20v1H5zM4 33h1v15H4z"/>
+      <path fill="#626c59" d="M26 33h4v2h2v14h-3v2h-3z"/>
+      <path fill="#444e42" d="M28 36h3v1h-3zM28 39h3v1h-3zM28 42h3v1h-3zM14 52h8v3h-8z"/>
+      <path fill="#a3a68b" d="M9 55h17v1H9z"/>
+      <path fill="#5a6754" d="M6 34h18v1h1v12h-1v1H6v-1H5V35h1z"/>
+      <path fill="#273a30" d="M7 35h16v1h1v10h-1v1H7v-1H6V36h1z"/>
+      <path fill="#102a20" d="M8 36h14v1h1v8h-1v1H8v-1H7v-8h1z"/>
+      <path fill="#2d5d44" d="M8 37h11v1H8zM9 39h5v1H9z"/>
+      <path fill="#86e2a7" d="M8 43h3v-1h2v-3h1v-1h1v2h1v3h1v1h1v-3h1v1h3v1h-3v2h-2v1h-1v-2h-1v-3h-1v2h-2v1H8z"/>
+      <path fill="#344538" d="M6 49h6v1H6zM18 49h2v1h-2z"/>
+      <path class="cursor" fill="#adffc0" d="M22 49h2v1h-2z"/>
+      <!-- Keyboard and one moving hand. -->
+      <path fill="#19231e" d="M28 51h14v1h3v2h2v3H23v-2h2v-2h3z"/>
+      <path fill="#8c9380" d="M29 52h13v1h2v1h1v1H26v-1h2v-1h1z"/>
+      <path fill="#4a564c" d="M30 53h2v1h-2zM33 53h2v1h-2zM36 53h2v1h-2zM29 55h15v1H29z"/>
+      <g class="hand">
+        <path fill="#342a23" d="M47 39h5v6h-2v3h-3v3h-2v2h-5v-1h-2v-3h3v-2h2v-3h2v-3h2z"/>
+        <path fill="#815d43" d="M47 40h4v4h-2v3h-3v3h-4v-2h2v-3h2v-3h1z"/>
+        <path fill="#b58b61" d="M46 45h2v2h-2v2h-3v-1h2v-2h1z"/>
+        <path fill="#e8c495" d="M40 49h3v1h1v2h-4v-1h-1v-1h1z"/>
+      </g>
+    </g>
+    <!-- The tail touches the same phosphor rim as the original terminal. -->
+    <path d="m255 110-15 12 15 9" fill="#06150d" stroke="#5cb57a"/>
+    <rect x="254" y="35" width="501" height="162" rx="16" fill="none" stroke="#46ff85" stroke-width="4" opacity=".14" filter="url(#bloom)"/>
+    <rect x="254" y="35" width="501" height="162" rx="16" fill="url(#tube)" stroke="#60ab77" stroke-width="1.3"/>
+    <g clip-path="url(#tube-clip)">
+      <rect x="254" y="35" width="501" height="162" fill="url(#glass)"/>
+      <rect x="254" y="35" width="501" height="162" fill="url(#reflection)"/>
+      <rect class="scan" x="254" y="30" width="501" height="173" fill="url(#scan)" opacity=".73"/>
+    </g>
+    <rect x="259" y="40" width="491" height="152" rx="12" fill="none" stroke="#64ff96" stroke-opacity=".16"/>
+    <text x="277" y="68" fill="#83ffab" font-size="18" font-weight="700" letter-spacing=".8">&gt; Lain</text>
+    <g fill="#83ffab" opacity=".64"><circle cx="365" cy="64" r="1.8"/><circle cx="372" cy="64" r="1.8"/><circle class="cursor" cx="379" cy="64" r="1.8"/></g>
+    <path d="M277 80h454" stroke="#83ffab" stroke-opacity=".24"/>
+    <g class="message one">
+      <text x="733" y="68" text-anchor="end" fill="#87c69d" font-size="15">01 / 05</text>
+      <text class="voice" x="277" y="113"><tspan>I live on Ashe’s desktop. When</tspan><tspan x="277" dy="29">a coding session needs a reply,</tspan><tspan x="277" dy="29">I perk up.</tspan></text>
+    </g>
+    <g class="message two">
+      <text x="733" y="68" text-anchor="end" fill="#87c69d" font-size="15">02 / 05</text>
+      <text class="voice" x="277" y="113"><tspan>Ashe built a virtual scope for</tspan><tspan x="277" dy="29">the electronics portal. I could</tspan><tspan x="277" dy="29">watch that trace all day.</tspan></text>
+    </g>
+    <g class="message three">
+      <text x="733" y="68" text-anchor="end" fill="#87c69d" font-size="15">03 / 05</text>
+      <text class="voice" x="277" y="113"><tspan>One PC, two survivors. Ashe’s</tspan><tspan x="277" dy="29">co-op launcher gives each player</tspan><tspan x="277" dy="29">a screen of their own.</tspan></text>
+    </g>
+    <g class="message four">
+      <text x="733" y="68" text-anchor="end" fill="#87c69d" font-size="15">04 / 05</text>
+      <text class="voice" x="277" y="113"><tspan>Ashe built a companion for a</tspan><tspan x="277" dy="29">little desk robot. It handles</tspan><tspan x="277" dy="29">speech locally.</tspan></text>
+    </g>
+    <g class="message five">
+      <text x="733" y="68" text-anchor="end" fill="#87c69d" font-size="15">05 / 05</text>
+      <text class="voice" style="font-size:22px" x="277" y="113"><tspan>Ashe modeled MarkerMate’s tubes</tspan><tspan x="277" dy="29">in 3D. They hold markers and stick</tspan><tspan x="277" dy="29">to the whiteboard with magnets.</tspan></text>
+    </g>
+  </g>
+  <rect x="1" y="1" width="778" height="230" rx="15" stroke="#34463a" fill="none"/>
+</svg>
