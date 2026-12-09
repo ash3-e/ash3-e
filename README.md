@@ -6,12 +6,13 @@
 - 🧲 I modeled MarkerMate’s modular tubes so my markers could snap onto the whiteboard.
 
 <p align="center">
-  <img src="./assets/lain.svg" width="480" alt="Lain idles beneath her desktop pet’s green speech bubble. Her five messages are transcribed below." />
+  <img src="./assets/lain.svg" width="480" alt="Lain idles beneath a glowing green speech bubble. She introduces Omnikeep first. All six messages are transcribed below." />
 </p>
 
 <details>
-<summary>Read Lain’s transmissions</summary>
+<summary>Read Lain’s transmissions 📡</summary>
 
+- Scan a drawer label in Omnikeep. Its address opens on the map, with the parts list a tap away.
 - I live on Ashe’s desktop. When a coding session needs a reply, I perk up.
 - Ashe built a virtual scope for the electronics portal. I could watch that trace all day.
 - One PC, two survivors. Ashe’s co-op launcher gives each player a screen of their own.
@@ -24,13 +25,13 @@
 
 **Three of my personal builds** are a tuned K1C printer, a launcher that follows my phone’s hinge, and a little desk robot with local speech.
 
-[K1C config](https://github.com/ash3-e/k1c-backup) · [Co-op launcher](https://github.com/ash3-e/l4d2-multimonitor-splitscreen-coop) · [Omnikeep](https://ash3-e.github.io/database/landing.html) · [Electronics portal](https://ash3-e.github.io/analog-and-digital-portal/) · [Lain Pet](https://github.com/ash3-e/lain-pet)
+[Omnikeep](https://ash3-e.github.io/database/landing.html) · [Lain Pet](https://github.com/ash3-e/lain-pet) · [Co-op launcher](https://github.com/ash3-e/l4d2-multimonitor-splitscreen-coop) · [Electronics portal](https://ash3-e.github.io/analog-and-digital-portal/)
 
 ## Contribution oscilloscope
 
 <picture>
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/ash3-e/ash3-e/main/assets/contributions-mobile.svg" />
-  <img src="./assets/contributions.svg" width="100%" alt="A continuous green trace of my full public GitHub contribution history. Its height shows contributions per day." />
+  <img src="./assets/contributions.svg" width="100%" alt="A phosphor sweep follows my public GitHub contributions from January 1, 2026 onward. The height of the trace shows contributions per day." />
 </picture>
 
 [Read the daily contribution counts](./assets/contributions.md)

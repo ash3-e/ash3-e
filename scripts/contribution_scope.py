@@ -1,7 +1,6 @@
 """Render the profile's oscilloscope from GitHub's public daily contribution counts."""
 
 import argparse
-import json
 import math
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -12,6 +11,7 @@ from xml.sax.saxutils import escape
 
 
 ONE_DAY = timedelta(days=1)
+START_DATE = date(2026, 1, 1)
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
@@ -110,6 +110,8 @@ def scope_svg(samples, width):
     top, baseline = 28, height - 25
     font = 10 if compact else 11
     left, right = 15 + len(str(ceiling)) * 7, width - 11
+    span = right - left
+    trail = span * 0.18
     first, last = samples[0][0], samples[-1][0]
     duration = max(1, (last - first).days)
 
@@ -153,10 +155,30 @@ def scope_svg(samples, width):
             f"The vertical scale runs from zero to {ceiling} contributions per day, in steps of {step}.")
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-labelledby="title description">
   <title id="title">Daily GitHub contributions</title><desc id="description">{escape(desc)}</desc>
+  <style>
+    .excitation {{ display: none }}
+    @media (prefers-reduced-motion: no-preference) {{
+      .excitation {{ display: inline }}
+      #write-head {{ animation: sweep 6s linear -2s infinite }}
+      @keyframes sweep {{ from {{ transform: translateX(0) }} to {{ transform: translateX({span}px) }} }}
+    }}
+  </style>
   <defs>
     <linearGradient id="glass" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#05150d"/><stop offset="1" stop-color="#020a06"/></linearGradient>
     <pattern id="scanlines" width="1" height="3" patternUnits="userSpaceOnUse"><path d="M0 .5h1" stroke="#000" opacity=".14"/></pattern>
     <filter id="bloom" filterUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}"><feGaussianBlur stdDeviation="1.25"/></filter>
+    <filter id="halo" filterUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}"><feGaussianBlur stdDeviation="2.4"/></filter>
+    <linearGradient id="persistence">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".42" stop-color="white" stop-opacity=".12"/>
+      <stop offset=".72" stop-color="white" stop-opacity=".36"/><stop offset=".94" stop-color="white"/>
+      <stop offset=".985" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="excited-region" maskUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}">
+      <g id="write-head" fill="url(#persistence)">
+        <rect x="{left-trail:.2f}" y="0" width="{trail:.2f}" height="{height}"/>
+        <rect x="{right-trail:.2f}" y="0" width="{trail:.2f}" height="{height}"/>
+      </g>
+    </mask>
     <path id="daily-counts" d="{trace}"/>
   </defs>
   <rect x=".5" y=".5" width="{width-1}" height="{height-1}" rx="4" fill="url(#glass)" stroke="#2b4935"/>
@@ -165,9 +187,14 @@ def scope_svg(samples, width):
     <path d="{' '.join(vertical)}" stroke="#3dba72" stroke-opacity=".15"/>
     <path d="{' '.join(horizontal)}" stroke="#67be81" stroke-opacity=".21"/>
     <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-      <use href="#daily-counts" stroke="#59ff91" opacity=".42" stroke-width="{2.1 if compact else 3}" filter="url(#bloom)"/>
-      <use href="#daily-counts" stroke="#84f5a9" opacity=".68" stroke-width="{1.15 if compact else 1.65}"/>
-      <use href="#daily-counts" stroke="#dcffe6" stroke-width="{.62 if compact else .9}"/>
+      <use href="#daily-counts" stroke="#50ff96" opacity=".23" stroke-width="{2.1 if compact else 3}" filter="url(#bloom)"/>
+      <use href="#daily-counts" stroke="#78ffaf" opacity=".40" stroke-width="{1.15 if compact else 1.65}"/>
+      <use href="#daily-counts" stroke="#a6e5ba" stroke-width="{.75 if compact else .95}"/>
+      <g class="excitation" mask="url(#excited-region)">
+        <use href="#daily-counts" stroke="#50ff96" opacity=".55" stroke-width="{5 if compact else 8}" filter="url(#halo)"/>
+        <use href="#daily-counts" stroke="#78ffaf" opacity=".85" stroke-width="{1.9 if compact else 2.4}"/>
+        <use href="#daily-counts" stroke="#effff4" stroke-width="{.9 if compact else 1.15}"/>
+      </g>
     </g>
     <rect x="{left}" y="{top-2}" width="{right-left}" height="{baseline-top+4}" fill="url(#scanlines)"/>
     <g fill="#a2c9ae" font-size="{font}">{''.join(labels)}</g>
@@ -179,17 +206,13 @@ def scope_svg(samples, width):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("login")
-    parser.add_argument("--since", type=date.fromisoformat, help="Default to the public account creation date.")
     parser.add_argument("--through", type=date.fromisoformat, default=datetime.now(timezone.utc).date())
     parser.add_argument("--calendar", type=Path, action="append", default=[],
                         help="Read saved public GitHub calendars, one per year in the requested range.")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9-]{1,39}", args.login):
         parser.error("Invalid GitHub login")
-    start = args.since
-    if start is None:
-        profile = json.loads(fetch_text(f"https://api.github.com/users/{args.login}"))
-        start = date.fromisoformat(profile["created_at"][:10])
+    start = START_DATE
     samples = load_samples(args.login, start, args.through, args.calendar)
     table = "\n".join(f"| {day} | {count} |" for day, count in samples)
     year_links = []
