@@ -1,8 +1,13 @@
 # Ashe’s workbench
 
-I build software for the things on my desk. A drawer in my lab has an address you can scan. My PC can give two co-op players a monitor each. And when a coding session needs my attention, Lain has something to say.
+- 🛠️ PC hardware tinkerer. My kind of couch co-op takes two monitors and one PC.
+- 🟢 I design UIs and HMIs like bench instruments. A dial to turn, a trace to follow.
+- 🗄️ I build back ends that can answer “Which drawer has the part I need?”
+- 🧲 I modeled MarkerMate’s modular tubes so my markers could snap onto the whiteboard.
 
-<img src="./assets/lain.svg" width="100%" alt="Lain in her bear hood types beside a green CRT. Her five project messages are transcribed below." />
+<p align="center">
+  <img src="./assets/lain.svg" width="480" alt="Lain idles beneath her desktop pet’s green speech bubble. Her five messages are transcribed below." />
+</p>
 
 <details>
 <summary>Read Lain’s transmissions</summary>
@@ -13,23 +18,19 @@ I build software for the things on my desk. A drawer in my lab has an address yo
 - Ashe built a companion for a little desk robot. It handles speech locally.
 - Ashe modeled MarkerMate’s tubes in 3D. They hold markers and stick to the whiteboard with magnets.
 
+[Original Lain Pet artwork and credits](https://github.com/ash3-e/lain-pet/blob/main/NOTICE.md)
+
 </details>
 
-## Hardware, systems and interfaces
+**Three of my personal builds** are a tuned K1C printer, a launcher that follows my phone’s hinge, and a little desk robot with local speech.
 
-- **Computer hardware.** I work with multi-monitor PCs and input devices. At my workbench, I tune the bed mesh on my K1C and keep its printer configuration under version control. [K1C configuration](https://github.com/ash3-e/k1c-backup)
-- **3D design.** For MarkerMate, I modeled modular tubes that hold dry-erase markers and attach to a whiteboard through a magnetic mount. I laid out batches of tubes and mounts for 3D printing.
-- **Systems engineering.** My C# launcher gives two Left 4 Dead 2 players separate 16:9 views from one Windows PC. One player uses a keyboard and mouse, the other a gyro controller. On exit, the launcher restores the desktop layout. [Co-op launcher](https://github.com/ash3-e/l4d2-multimonitor-splitscreen-coop)
-- **Back-end design.** In Omnikeep, one address ties a drawer’s map outline to its inventory row and printed QR label. Edits sync across devices, and the cache refreshes the records that changed. [Explore Omnikeep](https://ash3-e.github.io/database/landing.html)
-- **Front-end UI and HMI design.** I built the virtual oscilloscope in my Analog & Digital Portal. On Windows, I gave Lain a different way to show machine state. She changes expression and speaks when a coding session needs a reply. [Electronics portal](https://ash3-e.github.io/analog-and-digital-portal/) · [Lain Pet](https://github.com/ash3-e/lain-pet)
-
-**Three of my personal builds** grew out of things I wanted to use myself. I tuned my own 3D printer, prototyped a launcher that reacts to my phone’s hinge without closing open apps, and worked on a desk robot whose Windows companion handles voice input and speech locally.
+[K1C config](https://github.com/ash3-e/k1c-backup) · [Co-op launcher](https://github.com/ash3-e/l4d2-multimonitor-splitscreen-coop) · [Omnikeep](https://ash3-e.github.io/database/landing.html) · [Electronics portal](https://ash3-e.github.io/analog-and-digital-portal/) · [Lain Pet](https://github.com/ash3-e/lain-pet)
 
 ## Contribution oscilloscope
 
 <picture>
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/ash3-e/ash3-e/main/assets/contributions-mobile.svg" />
-  <img src="./assets/contributions.svg" width="100%" alt="Green phosphor oscilloscope replaying daily GitHub contributions. The lower trace shows the full 30-day history." />
+  <img src="./assets/contributions.svg" width="100%" alt="A continuous green trace of my full public GitHub contribution history. Its height shows contributions per day." />
 </picture>
 
-The upper trace replays the last 30 complete days on my public GitHub calendar. A busier day gives the wave more amplitude. A quiet day leaves a flat line. The lower trace keeps the whole month in view as the cursor moves. [Read the daily counts](./assets/contributions.md)
+[Read the daily contribution counts](./assets/contributions.md)

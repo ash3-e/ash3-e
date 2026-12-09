@@ -1,6 +1,7 @@
 """Render the profile's oscilloscope from GitHub's public daily contribution counts."""
 
 import argparse
+import json
 import math
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -10,7 +11,6 @@ from urllib.request import Request, urlopen
 from xml.sax.saxutils import escape
 
 
-DAYS = 30
 ONE_DAY = timedelta(days=1)
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
@@ -49,145 +49,128 @@ class Calendar(HTMLParser):
         return {day: self.counts[key] for key, day in self.dates.items() if key in self.counts}
 
 
-def load_samples(login, end, saved_calendars):
-    dates = [end - ONE_DAY * offset for offset in reversed(range(DAYS))]
-    pages = [path.read_text(encoding="utf-8") for path in saved_calendars]
-    if not pages:
-        for year in sorted({day.year for day in dates}):
-            stop = min(end, date(year, 12, 31))
-            url = f"https://github.com/users/{login}/contributions?from={year}-01-01&to={stop}"
-            request = Request(url, headers={"Accept-Language": "en", "User-Agent": "GitHub-profile-scope"})
-            with urlopen(request, timeout=30) as response:
-                pages.append(response.read().decode("utf-8"))
+def fetch_text(url):
+    request = Request(url, headers={"Accept-Language": "en", "User-Agent": "GitHub-profile-scope"})
+    with urlopen(request, timeout=30) as response:
+        return response.read().decode("utf-8")
+
+
+def load_samples(login, start, end, saved_calendars):
+    if start > end:
+        raise ValueError("Start date must be on or before the end date")
+    if saved_calendars:
+        pages = (path.read_text(encoding="utf-8") for path in saved_calendars)
+    else:
+        pages = (
+            fetch_text(f"https://github.com/users/{login}/contributions?"
+                       f"from={max(start, date(year, 1, 1))}&to={min(end, date(year, 12, 31))}")
+            for year in range(start.year, end.year + 1)
+        )
     counts = {}
     for page in pages:
         calendar = Calendar()
         calendar.feed(page)
         counts.update(calendar.days())
+    dates = [start + ONE_DAY * offset for offset in range((end - start).days + 1)]
     missing = [str(day) for day in dates if day not in counts]
     if missing:
         raise ValueError(f"GitHub calendar is missing exact counts for {', '.join(missing)}")
     return [(day, counts[day]) for day in dates]
 
 
-def day_label(day):
-    return day.strftime("%b %d").upper()
-
-
-def path_from(points):
-    return "M" + " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
+def curve(points):
+    """Cubic Hermite interpolation with monotone tangents for evenly spaced days."""
+    first_x, first_y = points[0]
+    commands = [f"M{first_x:.3f},{first_y:.3f}"]
+    if len(points) == 1:
+        return commands[0] + "h0"
+    dy = [b[1] - a[1] for a, b in zip(points, points[1:])]
+    # Harmonic-mean slopes keep flat days flat and preserve each local extremum.
+    slopes = [dy[0]]
+    for before, after in zip(dy, dy[1:]):
+        slopes.append(2 * before * after / (before + after) if before * after > 0 else 0)
+    slopes.append(dy[-1])
+    for i, ((x0, y0), (x1, y1)) in enumerate(zip(points, points[1:])):
+        if y0 == y1:
+            commands.append(f"H{x1:.3f}")
+            continue
+        third = (x1 - x0) / 3
+        commands.append(f"C{x0 + third:.3f},{y0 + slopes[i]/3:.3f} "
+                        f"{x1 - third:.3f},{y1 - slopes[i+1]/3:.3f} {x1:.3f},{y1:.3f}")
+    return "".join(commands)
 
 
 def scope_svg(samples, width):
-    compact = width < 500
-    left, right = 12, width - 12
-    span = right - left
-    top, bottom = 48, 272
-    center_y = 127
-    history_y = 234
+    compact = width <= 450
     peak = max(count for _, count in samples)
-    total = sum(count for _, count in samples)
-    scale = max(1, peak)
-    peak_index = next(i for i, (_, count) in enumerate(samples) if count == peak)
-    # Start on the most active day. Subsequent frames follow calendar order and wrap.
-    order = list(range(peak_index, DAYS)) + list(range(peak_index))
-    duration = DAYS * 1.8
-    bin_width = span / DAYS
-    history = []
-    for i, (_, count) in enumerate(samples):
-        # sin³ has a horizontal tangent at either end, even when the next day is quiet.
-        for j in range(24):
-            t = j / 24
-            history.append((left + (i + t) * bin_width,
-                            history_y - 23 * count / scale * math.sin(2 * math.pi * t) ** 3))
-    history.append((right, history_y))
-    history_path = path_from(history)
-    # Keep the carrier phase locked while the selected day's amplitude changes.
-    carrier = path_from((left + span * i / 300, -41 * math.sin(2 * math.pi * 2.2 * i / 300))
-                        for i in range(301))
-    grid = []
-    ticks = []
-    for i in range(1, 10):
-        x, y = left + span * i / 10, top + (bottom - top) * i / 10
-        grid.extend((f"M{x:.1f} {top}V{bottom}", f"M{left} {y:.1f}H{right}"))
-    for i in range(1, 50):
-        x, y = left + span * i / 50, top + (bottom - top) * i / 50
-        ticks.extend((f"M{x:.1f} {center_y-2.5}v5", f"M{width / 2-2.5} {y:.1f}h5"))
-    # A tiny nonzero scale keeps the horizontal beam visible on zero-count days.
-    def gain(i):
-        return f"{max(0.00001, samples[i][1] / scale):.6f}"
-
-    def trace(trace_id):
-        return (f'<use href="#{trace_id}" stroke="#50ff96" opacity=".17" stroke-width="8" filter="url(#halo)"/>'
-                f'<use href="#{trace_id}" stroke="#78ffaf" opacity=".65" stroke-width="3"/>'
-                f'<use href="#{trace_id}" stroke="#dfffeb" stroke-width="1.15"/>')
-
-    keyframes = []
-    readouts = []
-    for idx, sample_index in enumerate(order):
-        day, count = samples[sample_index]
-        start = 100 * idx / DAYS
-        hold = 100 * (idx + 0.55) / DAYS
-        keyframes.append(f"{start:.5f}%,{hold:.5f}%{{transform:scaleY({gain(sample_index)})}}")
-        x = left + (sample_index + 0.5) * bin_width
-        cursor = (f'<path d="M{x:.2f} 202V268" stroke="#b4ffc8" stroke-opacity=".55" stroke-dasharray="2 3"/>'
-                  f'<path d="M{x-3.5:.2f} 266h7l-3.5 4z" fill="#b4ffc8"/>')
-        readouts.append(f'<g class="frame f{idx}" style="animation-delay:{1.8 * idx:.1f}s">'
-                        f'<text x="{right-10}" y="72" text-anchor="end">{day_label(day)} · {count} / DAY</text>'
-                        f'{cursor}</g>')
-    keyframes.append(f"100%{{transform:scaleY({gain(peak_index)})}}")
+    power = 10 ** max(0, math.floor(math.log10(max(1, peak / 4))))
+    step = next(power * factor for factor in (1, 2, 5, 10) if power * factor >= peak / 4)
+    ceiling = max(step, math.ceil(peak / step) * step)
+    height = 140 if compact else 142
+    top, baseline = 28, height - 25
+    font = 10 if compact else 11
+    left, right = 15 + len(str(ceiling)) * 7, width - 11
     first, last = samples[0][0], samples[-1][0]
-    desc = (f"Across 30 days, {first} through {last}, GitHub recorded {total} contributions. "
-            f"The peak was {peak} on {samples[peak_index][0]}. The upper channel replays each day's count as "
-            "sine-wave amplitude. The lower channel shows all 30 days in calendar order, one cycle per day.")
-    heading = "PHOSPHOR SCOPE"
-    statistic = f"{total} CONTRIBUTIONS"
-    frame_css = f"""@keyframes amplitude{{{''.join(keyframes)}}}
-    @keyframes readout{{0%{{opacity:1}} {100/DAYS:.6f}%,100%{{opacity:0}}}}
-    @media (prefers-reduced-motion:no-preference){{
-      #beam{{animation:amplitude {duration:g}s ease-in-out infinite}}
-      .frame,.frame.f0{{opacity:0;animation:readout {duration:g}s step-end infinite}}
-    }}"""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 302" width="{width}" height="302" role="img" aria-labelledby="title description">
-  <title id="title">Contribution oscilloscope</title><desc id="description">{escape(desc)}</desc>
-  <style>
-    text{{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}}
-    .readout{{font-size:{12 if compact else 13}px;fill:#98d9ab}}
-    #beam{{transform:scaleY({gain(peak_index)})}} .frame{{opacity:0}} .frame.f0{{opacity:1}}
-    {frame_css}
-  </style>
+    duration = max(1, (last - first).days)
+
+    def x(day):
+        return left + (right - left) * (day - first).days / duration
+
+    def y(count):
+        return baseline - (baseline - top) * count / ceiling
+
+    horizontal = []
+    labels = []
+    for tick in range(0, ceiling + 1, step):
+        pos = y(tick)
+        horizontal.append(f"M{left} {pos:.2f}H{right}")
+        labels.append(f'<text x="{left-6}" y="{pos+3.4:.2f}" text-anchor="end">{tick}</text>')
+
+    # Use true month boundaries and reserve space for the exact endpoint dates.
+    months = [day for day, _ in samples if day.day == 1 and first < day < last]
+    vertical = [f"M{x(day):.2f} {top}V{baseline}" for day in months]
+    vertical.append(f"M{left} {top}V{baseline}M{right} {top}V{baseline}")
+    def date_text(day, anchor, label):
+        return f'<text x="{x(day):.2f}" y="{height-8}" text-anchor="{anchor}">{label}</text>'
+
+    labels.append(date_text(first, "start", first.strftime("%d %b %Y").upper()))
+    if last != first:
+        labels.append(date_text(last, "end", last.strftime("%d %b %Y").upper()))
+    edge = 11 * font * 0.61 + 10
+    occupied = [(left, left + edge), (right - edge, right)]
+    for day in sorted(months, key=lambda d: (d.month != 1, d.month != 7, d)):
+        if day.month not in (1, 4, 7, 10):
+            continue
+        half = 4 * font * 0.61 + 15
+        start, end = x(day) - half, x(day) + half
+        if any(start <= b and a <= end for a, b in occupied):
+            continue
+        occupied.append((start, end))
+        labels.append(date_text(day, "middle", day.strftime("%b %Y").upper()))
+
+    trace = curve([(x(day), y(count)) for day, count in samples])
+    desc = (f"Daily public GitHub contributions from {first} through {last}. "
+            f"The vertical scale runs from zero to {ceiling} contributions per day, in steps of {step}.")
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-labelledby="title description">
+  <title id="title">Daily GitHub contributions</title><desc id="description">{escape(desc)}</desc>
   <defs>
-    <clipPath id="glass"><rect x="{left}" y="{top}" width="{span}" height="{bottom-top}" rx="5"/></clipPath>
-    <radialGradient id="phosphor"><stop stop-color="#07180d"/><stop offset=".62" stop-color="#040f09"/><stop offset="1" stop-color="#020a05"/></radialGradient>
+    <linearGradient id="glass" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#05150d"/><stop offset="1" stop-color="#020a06"/></linearGradient>
     <pattern id="scanlines" width="1" height="3" patternUnits="userSpaceOnUse"><path d="M0 .5h1" stroke="#000" opacity=".14"/></pattern>
-    <filter id="halo" x="-5%" y="-80%" width="110%" height="260%"><feGaussianBlur stdDeviation="2.4"/></filter>
-    <path id="carrier" d="{carrier}" vector-effect="non-scaling-stroke"/>
-    <path id="history" d="{history_path}"/>
+    <filter id="bloom" filterUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}"><feGaussianBlur stdDeviation="1.25"/></filter>
+    <path id="daily-counts" d="{trace}"/>
   </defs>
-  <rect x=".5" y=".5" width="{width-1}" height="301" rx="10" fill="#0b110e" stroke="#314337"/>
-  <circle cx="23" cy="25" r="3" fill="#a8ffc1"/>
-  <text x="35" y="30" fill="#d8efde" font-weight="bold" letter-spacing="1.1" font-size="{16 if compact else 18}">{heading}</text>
-  <text x="{right-3}" y="29" text-anchor="end" fill="#adc4b3" font-size="{12 if compact else 14}">{statistic}</text>
-  <rect x="{left}" y="{top}" width="{span}" height="{bottom-top}" rx="5" fill="url(#phosphor)" stroke="#3b5744"/>
-  <g clip-path="url(#glass)">
-    <path d="{' '.join(grid)}" fill="none" stroke="#30c86e" stroke-opacity=".12"/>
-    <path d="{' '.join(ticks)}" stroke="#50dc82" stroke-opacity=".26"/>
-    <path d="M{left} {center_y}H{right}M{left} {history_y}H{right}" stroke="#50dc82" stroke-opacity=".15"/>
-    <path d="M{left} 182H{right}" stroke="#35543d"/>
-    <g transform="translate(0 {center_y})"><g id="beam" fill="none" stroke-linejoin="round">{trace('carrier')}</g></g>
-    <g fill="none" stroke-linejoin="round">{trace('history')}</g>
-    <rect x="{left}" y="{top}" width="{span}" height="{bottom-top}" fill="url(#scanlines)"/>
-    <g class="readout">
-      <text x="{left+10}" y="72">CH 1  DAILY REPLAY ▸T</text>
-      <text x="{left+10}" y="202">CH 2  HISTORY</text>
-      <text x="{right-10}" y="202" text-anchor="end">1 CYCLE / DAY</text>
-      {''.join(readouts)}
+  <rect x=".5" y=".5" width="{width-1}" height="{height-1}" rx="4" fill="url(#glass)" stroke="#2b4935"/>
+  <g font-family="ui-monospace,Consolas,monospace">
+    <text x="{left}" y="16" font-size="{font}" letter-spacing=".7" fill="#b0e8c0">CONTRIBUTIONS / DAY</text>
+    <path d="{' '.join(vertical)}" stroke="#3dba72" stroke-opacity=".15"/>
+    <path d="{' '.join(horizontal)}" stroke="#67be81" stroke-opacity=".21"/>
+    <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#daily-counts" stroke="#59ff91" opacity=".42" stroke-width="{2.1 if compact else 3}" filter="url(#bloom)"/>
+      <use href="#daily-counts" stroke="#84f5a9" opacity=".68" stroke-width="{1.15 if compact else 1.65}"/>
+      <use href="#daily-counts" stroke="#dcffe6" stroke-width="{.62 if compact else .9}"/>
     </g>
-  </g>
-  <g fill="#b2c7b8" font-size="{11.5 if compact else 13}">
-    <text x="{left+1}" y="291">{first.strftime("%d %b %Y").upper()}</text>
-    <text x="{width/2}" y="291" text-anchor="middle">30 DAYS</text>
-    <text x="{right-1}" y="291" text-anchor="end">{last.strftime("%d %b %Y").upper()}</text>
+    <rect x="{left}" y="{top-2}" width="{right-left}" height="{baseline-top+4}" fill="url(#scanlines)"/>
+    <g fill="#a2c9ae" font-size="{font}">{''.join(labels)}</g>
   </g>
 </svg>
 """
@@ -196,25 +179,29 @@ def scope_svg(samples, width):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("login")
-    parser.add_argument("--through", type=date.fromisoformat,
-                        default=datetime.now(timezone.utc).date() - ONE_DAY)
+    parser.add_argument("--since", type=date.fromisoformat, help="Default to the public account creation date.")
+    parser.add_argument("--through", type=date.fromisoformat, default=datetime.now(timezone.utc).date())
     parser.add_argument("--calendar", type=Path, action="append", default=[],
-                        help="Read a saved public GitHub contribution calendar (repeat across year boundaries).")
+                        help="Read saved public GitHub calendars, one per year in the requested range.")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9-]{1,39}", args.login):
         parser.error("Invalid GitHub login")
-    samples = load_samples(args.login, args.through, args.calendar)
-    total = sum(count for _, count in samples)
+    start = args.since
+    if start is None:
+        profile = json.loads(fetch_text(f"https://api.github.com/users/{args.login}"))
+        start = date.fromisoformat(profile["created_at"][:10])
+    samples = load_samples(args.login, start, args.through, args.calendar)
     table = "\n".join(f"| {day} | {count} |" for day, count in samples)
-    url = f"https://github.com/{args.login}?tab=overview&from={samples[0][0]}&to={samples[-1][0]}"
-    summary = (f"# Contribution oscilloscope\n\n"
-               f"{total} contributions over the 30 calendar days from {samples[0][0]} through {samples[-1][0]}. "
-               f"[GitHub contribution calendar]({url})\n\n"
-               "The upper trace replays one day at a time, starting with the busiest day. "
-               "Its amplitude scales linearly with the day's count. The lower trace shows all 30 days "
-               "from left to right, with a cursor on the day being replayed. Zero contributions give a flat trace.\n\n"
-               "| Day | Contributions |\n| --- | ---: |\n" + table + "\n")
-    for filename, content in (("contributions.svg", scope_svg(samples, 800)),
+    year_links = []
+    for year in range(start.year, args.through.year + 1):
+        url = (f"https://github.com/{args.login}?tab=overview&from={max(start, date(year, 1, 1))}"
+               f"&to={min(args.through, date(year, 12, 31))}")
+        year_links.append(f"[{year}]({url})")
+    summary = (f"# Contributions per day\n\n"
+               f"Daily counts from the public GitHub calendar, {start} through {args.through}. "
+               "The latest day can change as GitHub records activity. " + " · ".join(year_links) + "\n\n"
+               "| Date | Contributions |\n| --- | ---: |\n" + table + "\n")
+    for filename, content in (("contributions.svg", scope_svg(samples, 864)),
                               ("contributions-mobile.svg", scope_svg(samples, 400)),
                               ("contributions.md", summary)):
         (ASSETS / filename).write_text(content, encoding="utf-8", newline="\n")
